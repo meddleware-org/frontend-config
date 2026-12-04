@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.19] - 2026-12-04
+
+### Fixed
+- `@playwright/test` is `~1.64.1` again, as a peer and as a dev dependency. 0.0.18 declared `~1.65.1` (a Dependabot group merged without noticing that 1.65.x is the held-back version: its Firefox build crashes pages after an axe scan, FU-0152), so an app on 1.64.1 could not install it. Use 0.0.19, not 0.0.18. This repository's own `.github/dependabot.yml` now ignores 1.65.x like every app's.
+
 ## [0.0.18] - 2026-12-04
 
 ### Changed
