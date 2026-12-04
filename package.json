@@ -152,7 +152,7 @@
     "eslint": "^10.15.0",
     "globals": "^17.0.0",
     "html-validate": "^11.17.0",
-    "jsdom": "^30.1.3",
+    "jsdom": "^31.0.1",
     "postcss": "^8.5.32",
     "stylelint": "^18.0.0",
     "typescript": "~6.0.3",
