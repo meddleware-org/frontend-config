@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.18] - 2026-12-04
+
+### Changed
+- `templates/dependabot.app.yml` declines the `@mysten/sui`, `@mysten/seal` and `@mysten/walrus` majors and the `@mysten/wallet-standard` minors and majors (the Mysten SDK 3 move is one fleet-wide step, FU-0229), and the `vue-router` minors and majors (5.5 and later store scroll positions in `sessionStorage`, FU-0231). `mw-sync` brings the file into every app.
+
 ## [0.0.17] - 2026-11-27
 
 ### Changed
