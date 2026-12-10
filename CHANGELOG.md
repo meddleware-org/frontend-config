@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.21] - 2026-12-10
+
+### Changed
+
+- Playwright moves to `~1.66.0` (its Firefox build, r1586, has the fix for the page crash after an axe scan, FU-0152); the Dependabot ignore for `@playwright/test` 1.65.x is gone from the app template.
+- The app Dependabot template no longer declines the `@mysten/*` majors: the fleet adopted them (FU-0229, D173; FU-0275).
+
 ## [0.0.20] - 2026-12-10
 
 ### Changed
