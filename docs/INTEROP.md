@@ -11,7 +11,7 @@ This page lists what the project speaks today, what is planned, what was conside
 
 ## Planned
 
-- Generators for security.txt, robots.txt, llms.txt, a sitemap, Open Graph and feed-autodiscovery tags and JSON-LD from one source
+- Generators for robots.txt, llms.txt, a sitemap, Open Graph and feed-autodiscovery tags and JSON-LD from one source
 
 ## Considered, not applicable
 
