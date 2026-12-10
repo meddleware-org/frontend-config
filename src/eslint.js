@@ -4,10 +4,11 @@
 // optionally the Sui chain-access boundary (@meddleware/eslint-config). A repo's eslint.config.ts becomes
 //   import { vueApp } from '@meddleware/frontend-config/eslint'
 //   export default vueApp({ name: 'treasury-ui', sui: true })
-import { suiBoundary } from '@meddleware/eslint-config'
+import { docsRules, suiBoundary } from '@meddleware/eslint-config'
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript'
 import { globalIgnores } from 'eslint/config'
 import pluginCompat from 'eslint-plugin-compat'
+import pluginJsdoc from 'eslint-plugin-jsdoc'
 import pluginVue from 'eslint-plugin-vue'
 import pluginA11y from 'eslint-plugin-vuejs-accessibility'
 
@@ -33,10 +34,12 @@ const TESTS = ['**/*.{test,spec}.{ts,tsx}', 'tests/**', 'e2e/**']
  * @param {string[]} [options.ignores] Extra global ignores (for example `docs/api/**`).
  * @param {string[]} [options.controlComponents] Extra components that render a native form control.
  * @param {string[]} [options.labelComponents] Extra components that render a label.
+ * @param {boolean} [options.docs] Require a doc comment on every function, method, class, interface, type alias and enum under `src/`
+ *   (the documentation standard, D144; `docsRules` of `@meddleware/eslint-config` through `eslint-plugin-jsdoc`). Off by default so a repository adopts it when it passes.
  * @param {FlatConfig[]} [options.extra] Extra config objects, placed before the boundary.
  * @returns {FlatConfig[]}
  */
-export function vueApp({ name, sui = false, ignores = [], controlComponents = [], labelComponents = [], extra = [] }) {
+export function vueApp({ name, sui = false, ignores = [], controlComponents = [], labelComponents = [], extra = [], docs = false }) {
   return /** @type {FlatConfig[]} */ (defineConfigWithVueTs(
     { name: `${name}/files-to-lint`, files: ['**/*.{vue,ts,mts,tsx}'] },
 
@@ -86,6 +89,9 @@ export function vueApp({ name, sui = false, ignores = [], controlComponents = []
 
     // The repository's own additions come before the boundary: the boundary replaces restriction rules, so it must be last (eslint-config README).
     ...(/** @type {any[]} */ (extra)),
+
+    // The documentation lint (FU-0211): a doc comment on every declaration, so the standard `scripts/check-docs.mjs` measures is also a lint error in the editor and in CI.
+    ...(docs ? /** @type {any[]} */ (docsRules({ plugin: pluginJsdoc })) : []),
 
     ...(sui ? suiBoundary() : []),
   ))

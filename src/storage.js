@@ -78,12 +78,17 @@ export function watchOtherHosts(page) {
 }
 
 /**
- * Fail if the page has stored anything, or asked another host for anything, other than the `allow`ed keys and cookie names.
+ * Fail if the page has stored anything, or asked another host for anything, other than the `allow`ed keys and cookie names
+ * and the `allowHosts` it may read on load.
  * @param {import('@playwright/test').Page} page - the page to inspect
- * @param {{ allow?: string[], otherHosts?: Set<string> }} [options] - `allow`: keys and cookie names a ledger row allows; `otherHosts`: from `watchOtherHosts`
+ * @param {{ allow?: string[], allowHosts?: string[], otherHosts?: Set<string> }} [options] - `allow`: keys and cookie names a ledger row allows;
+ *   `allowHosts`: first-party hosts the page may read on load (each is one we run, needs a comment at the call saying why, and stores nothing; never a third party
+ *   that would see the visitor without need); `otherHosts`: from `watchOtherHosts`
  */
-export async function expectNothingStored(page, { allow = [], otherHosts } = {}) {
-  const state = await readDeviceState(page, otherHosts)
+export async function expectNothingStored(page, { allow = [], allowHosts = [], otherHosts } = {}) {
+  // A host the page is allowed to read is not a finding: the others are.
+  const asked = otherHosts && new Set([...otherHosts].filter((h) => !allowHosts.includes(h)))
+  const state = await readDeviceState(page, asked)
   const unexpected = (/** @type {string[]} */ names) => names.filter((n) => !allow.includes(n))
   expect(
     {
@@ -102,10 +107,11 @@ export async function expectNothingStored(page, { allow = [], otherHosts } = {})
 /**
  * One test per page: open it in a fresh browser context with no network beyond localhost, let it settle, and expect nothing stored.
  * @param {Record<string, string>} pages Name → path (relative to the project's `baseURL`).
- * @param {{ allow?: string[], settleMs?: number }} [options] `allow`: keys a page may write on load (each needs a ledger row); `settleMs`:
+ * @param {{ allow?: string[], allowHosts?: string[], settleMs?: number }} [options] `allow`: keys a page may write on load (each needs a ledger row);
+ *   `allowHosts`: first-party hosts a page may read on load (the dashboard reads our own status page; never a third party); `settleMs`:
  *   how long to wait after the network is idle for late scripts (default 500).
  */
-export function defineStorageSuite(pages, { allow = [], settleMs = 500 } = {}) {
+export function defineStorageSuite(pages, { allow = [], allowHosts = [], settleMs = 500 } = {}) {
   test.describe('stores nothing before the visitor acts (PECR Sch. A1)', () => {
     for (const [name, path] of Object.entries(pages)) {
       test(name, async ({ page }) => {
@@ -113,7 +119,7 @@ export function defineStorageSuite(pages, { allow = [], settleMs = 500 } = {}) {
         const otherHosts = watchOtherHosts(page)
         await page.goto(path, { waitUntil: 'networkidle' })
         await page.waitForTimeout(settleMs)
-        await expectNothingStored(page, { allow, otherHosts })
+        await expectNothingStored(page, { allow, allowHosts, otherHosts })
       })
     }
   })

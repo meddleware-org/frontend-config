@@ -28,6 +28,26 @@ async function rules(code: string, filePath: string, options?: Parameters<typeof
 /** A Vue single-file component around a template, with a script that uses its one function (so no unused-variable noise). */
 const sfc = (template: string) => `<script setup lang="ts">\nconst f = (): void => {}\nf()\n</script>\n<template>\n${template}\n</template>\n`
 
+describe('vueApp documentation rule (docs: true)', () => {
+  // A function with no comment above it.
+  const undocumented = 'export function add(a: number, b: number): number {\n  return a + b\n}\n'
+  // The same function with a doc comment.
+  const documented = '/** Add two numbers. */\nexport function add(a: number, b: number): number {\n  return a + b\n}\n'
+
+  it('is off by default: an undocumented function is not reported', async () => {
+    expect(await rules(undocumented, 'src/math.ts')).not.toContain('jsdoc/require-jsdoc')
+  })
+
+  it('with docs: true refuses an undocumented function and accepts a documented one', async () => {
+    expect(await rules(undocumented, 'src/math.ts', { name: 't', docs: true })).toContain('jsdoc/require-jsdoc')
+    expect(await rules(documented, 'src/math.ts', { name: 't', docs: true })).not.toContain('jsdoc/require-jsdoc')
+  })
+
+  it('with docs: true does not ask tests for comments', async () => {
+    expect(await rules(undocumented, 'src/math.test.ts', { name: 't', docs: true })).not.toContain('jsdoc/require-jsdoc')
+  })
+})
+
 describe('vueApp accessibility rules', () => {
   it('refuses an image without alternative text', async () => {
     expect(await rules(sfc('<img src="/a.png">'), 'src/ExampleView.vue')).toContain('vuejs-accessibility/alt-text')

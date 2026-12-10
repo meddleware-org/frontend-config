@@ -1,6 +1,6 @@
 {
   "name": "@meddleware/frontend-config",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "type": "module",
   "description": "Shared frontend tooling for Meddleware apps: browser support, ESLint, Stylelint, html-validate, PostCSS, Playwright, axe, screenshots, Lighthouse and the Vite target.",
   "license": "0BSD",
@@ -108,11 +108,12 @@
   "dependencies": {
     "@axe-core/playwright": "~4.14.0",
     "@double-great/stylelint-a11y": "^3.8.3",
-    "@meddleware/eslint-config": "^0.0.5",
+    "@meddleware/eslint-config": "^0.0.6",
     "@vue/eslint-config-typescript": "^14.9.0",
     "autoprefixer": "^10.6.2",
     "browserslist-to-esbuild": "^2.1.1",
     "eslint-plugin-compat": "^7.0.2",
+    "eslint-plugin-jsdoc": "^65.5.6",
     "eslint-plugin-vue": "^10.12.0",
     "eslint-plugin-vuejs-accessibility": "^2.6.3",
     "html-validate-vue": "^9.3.1",

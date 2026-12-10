@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.20] - 2026-12-10
+
+### Changed
+
+- The README documents `SHOTS_OUT`, the environment variable `defineShots` already read (CONF lens, audit F21).
+
+### Added
+
+- `vueApp({ docs: true })` appends `docsRules` from `@meddleware/eslint-config` (a doc comment on every function, method, class, interface, type alias and enum under `src/`; tests and declaration files exempt), through the new dependency `eslint-plugin-jsdoc`. Off by default (FU-0211). Measured 2026-12-10 against the 18 consumers' own configurations: four constructors lacked a comment (now documented in link-in-bio-ui, content-hub-ui, treasury-ui and walrus-storage-kit) and every other consumer passes, so each can set `docs: true` once this is released.
+- `defineStorageSuite` and `expectNothingStored` take `allowHosts`: first-party hosts a page may read on load (for example the dashboard reading the status page), so a consumer no longer removes a host from the recorded set by hand (FU-0168).
+
 ## [0.0.19] - 2026-12-04
 
 ### Fixed

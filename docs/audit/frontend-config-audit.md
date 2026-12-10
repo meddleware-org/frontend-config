@@ -3,13 +3,13 @@
 **Classification:** Internal security review (first-pass baseline; awaiting external review)
 **Project:** repos/frontend-config (`@meddleware/frontend-config`) — shared frontend tooling: browserslist, ESLint (`vueApp`), Stylelint, html-validate, PostCSS, Vite target and `themeInit`, Playwright config, axe / accessibility sweep, screenshots, Lighthouse CI config, the mock-wallet Playwright helpers and the production-bundle scan.
 **Project type:** TS tooling package (JavaScript with JSDoc types and generated `.d.ts`; a dev dependency of sixteen repos; ships nothing to end users)
-**Template:** AUDIT_TEMPLATE.md (2026-11-01) + AUDIT_TEMPLATE_TS.md (2026-11-01) + AUDIT_TEMPLATE_A11Y.md (2026-11-01, tooling rows). Not triggered: `AUDIT_TEMPLATE_VUE.md` (it configures Vue projects but renders nothing and has no hosting path), `AUDIT_TEMPLATE_SUI_CLIENT.md` (its mock-wallet helper drives a *test* wallet in a browser; it builds, signs and verifies nothing on a chain), `AUDIT_TEMPLATE_IMG.md` (no image).
+**Template:** AUDIT_TEMPLATE.md (2026-11-01) + AUDIT_TEMPLATE_TS.md (2026-11-01) + AUDIT_TEMPLATE_A11Y.md (2026-11-01, tooling rows) + AUDIT_TEMPLATE_CONF.md (2026-11-26) (added 2026-12-10, full: environment variables, options and the shipped templates). Not triggered: `AUDIT_TEMPLATE_VUE.md` (it configures Vue projects but renders nothing and has no hosting path), `AUDIT_TEMPLATE_SUI_CLIENT.md` (its mock-wallet helper drives a *test* wallet in a browser; it builds, signs and verifies nothing on a chain), `AUDIT_TEMPLATE_IMG.md` (no image).
 Added 2026-11-21 (Part B documentation pass): `AUDIT_TEMPLATE_DOCS.md` (2026-11-20); `AUDIT_TEMPLATE_RFC.md` (2026-11-19), partial: the Content-Security-Policy profiles, the web manifest and favicon set, browserslist and the formats the tooling reads; `AUDIT_TEMPLATE_IOP.md` (2026-11-19), partial: public API, versioning and the shared templates; `AUDIT_TEMPLATE_PRIV.md` (2026-11-20), partial: what the package stores, requests or logs on a consumer's behalf, and the storage check it provides.
 **Deployment status:** *(Current, 2026-11-21: npm **`0.0.16` is `latest`** (SLSA v1 provenance; tag `v0.0.16` → `7ccd7d3`); two documentation commits since the tag, no code change. Nineteen consumers, all dev dependencies: `^0.0.16` in access-gate-ui, content-hub-ui, dashboard-ui, dev-site, docs-site, landing-site, link-in-bio-ui, roadmap-site, sealed-storage-ui, status-ui, token-issuance-ui, treasury-ui, walrus-storage-ui; `^0.0.14` in chain-payments-kit, dao-ui, ui, vitepress-theme, wallet-adapter, walrus-storage-kit. Dependabot group #9 (eight updates) is open with CI green. The two paragraphs below are history.)* *(Earlier, 2026-11-05: `0.0.2` is released to npm with provenance (CI green, trusted publishing); consumers take it through their own 2026-11-05 releases. The text below is the earlier history, kept as written.)* npm `@meddleware/frontend-config` 0.0.1 (released 2026-10-31, tag `v0.0.1`, publish run green, provenance attestation on the registry — checked 2026-11-01). Placeholder versions `0.0.0-rename.0` and `0.0.0-stage` also exist (F6). 0.0.2 released 2026-11-05 with the fixes of this audit (F1–F3). Consumers (devDependencies, `^0.0.1`): access-gate-ui, content-hub-ui, dashboard-ui, dev-site, docs-site, landing-site, roadmap-site, sealed-storage-ui, status-ui, token-issuance-ui, treasury-ui, ui, vitepress-theme, wallet-adapter, walrus-storage-kit, walrus-storage-ui.
 **Review date:** 2026-11-01; Part B documentation pass 2026-11-21 (DOCS, RFC, IOP and PRIV lenses first applied)
 **Reviewer:** Internal review
 **Severity ceiling:** Medium — it ships no code to end users and holds no keys, but it runs inside every consumer's lint, build and CI process, so a compromised release could weaken or bypass the gates (or execute in a build) in sixteen repos at once.
-**Status:** first-pass baseline 2026-11-01 (0.0.2 released 2026-11-05); documentation pass 2026-11-21 (0.0.16 current). 12 findings (1 Positive): 6 RESOLVED in source (F18 to F20 found 2026-11-21, unreleased), 3 ADJUDICATED, 1 ACCEPTED-RISK, 1 DEFERRED (maintainer-only).
+**Status:** first-pass baseline 2026-11-01 (0.0.2 released 2026-11-05); documentation pass 2026-11-21 (0.0.16 current). 13 findings (1 Positive): 7 RESOLVED in source (F18 to F20 found 2026-11-21 and F21 on 2026-12-10, unreleased), 3 ADJUDICATED, 1 ACCEPTED-RISK, 1 DEFERRED (maintainer-only).
 
 **Front matter (DOCS, RFC, IOP and PRIV lenses, added 2026-11-21):**
 
@@ -109,7 +109,7 @@ Environment and commands (2026-11-21, Node 24.13 locally, Node 26 in CI, the Chr
 **Remediation / evidence:** compensating controls, all verified: lockfile committed and `npm ci` everywhere; audit gate in CI and in the publish workflow with an empty allowlist (0 high/critical at review); Dependabot (npm + Actions, grouped, weekly); provenance on this package; consumers pin `^0.0.x` and the lockfile fixes the tree; install-time scripts: none of ours. The footprint is the price of one shared bar instead of sixteen drifting ones (D102). Review again if a runtime dependency is added.
 
 ### F6 — Placeholder npm versions
-**Severity:** Info   **Disposition:** DEFERRED
+**Severity:** Info   **Disposition:** DEFERRED (FU-0008)
 **Where:** npm — `0.0.0-rename.0`, `0.0.0-stage`.
 **Remediation / evidence:** deprecate them (credentialed npm action): `OPERATOR_TASKS.md`, npm housekeeping item 3, with the exact command and the list of all eighteen packages. Cosmetic; not a mainnet gate.
 
@@ -158,6 +158,13 @@ the YAML and JSONC parse to identical values (except the audit-gate command in `
 **Issue:** this audit gave 0.0.2 as current, sixteen consumers and stylelint ^17 as a peer (it is ^18); said "fourteen subpaths" (nineteen `exports`) and 33 packaged files (58); the README had no Development section; CLAUDE.md had no Commands or Related section and did not say that a change to `templates/` reaches every app; the publish workflow said "Node 24 ships an older npm" in a job that runs Node 26.
 **Impact:** none on the code. A maintainer or a reviewer would have been misled about what is deployed and who consumes it.
 **Remediation / evidence:** the facts above are checked against npm and the consumers' manifests; the README has a Development section, CLAUDE.md Commands, Gotchas and Related sections; the workflow comment says why npm is pinned. FU-0196 is applied here (the second copy of the gate is gone).
+
+### F21 — `SHOTS_OUT` was read but not documented
+**Severity:** Info   **Disposition:** RESOLVED (2026-12-10, unreleased)
+**Where:** `src/shots.js::defineShots` read `process.env.SHOTS_OUT`; `README.md` did not name it.
+**Issue:** found by the first application of the CONF lens (B.CONF-1: the inventory must equal the documented configuration). Every other environment variable the package reads (`CI`, `SHOTS`, `E2E_BROWSERS`, `PW_REUSE_SERVER`, `VITE_E2E`) was documented.
+**Impact:** none on security; a consumer could not learn where screenshots go without reading the source.
+**Remediation / evidence:** the README's screenshots paragraph now names `SHOTS_OUT` and the `out` option, with the default and the precedence (option over environment over default, as in the code and its TSDoc).
 
 ---
 
@@ -267,6 +274,30 @@ The public API is the nineteen subpaths and six commands in the README. Versioni
 
 Personal data: none. Client-side: the package stores nothing and requests nothing itself. `themeInit` and `brandIcons` add same-origin files and meta tags to a consumer's pages; the colour-mode script they load is `@meddleware/ui`'s
 (its storage is that package's ledger row), and nothing is requested from another host. `storage.js` is the check that proves a consumer stores nothing before an action. Logs: none (a build and test tool). Recorded 2026-11-21.
+ 
+### B.CONF-1 / B.CONF-2 / B.CONF-3 Configuration inventories (CONF lens, added 2026-12-10)
+
+Front matter (CONF): **Configuration surface** — the functions' options, six environment variables and three command-line tools; **Values that can carry a credential** — none: no option, variable or flag is a URL with a user name, a token or a key (the Playwright base address is `http://localhost:<port>` built from `ports.json`); **Echo check** — not applicable by construction (see B.CONF-2); the nearest test is `tests/ports.test.ts` (one port per repository).
+
+**B.CONF-1 Inventory.**
+
+| Value | Source | Default | Can carry a credential | Validated | Echoed |
+| --- | --- | --- | --- | --- | --- |
+| `CI` | environment | unset (local run) | no | truthiness only | no |
+| `SHOTS` | environment | unset | no | truthiness only | no |
+| `SHOTS_OUT` / `defineShots({ out })` | option, then environment | `test-results/shots` | no (a path) | none; the path goes to Playwright's `page.screenshot`, which creates missing directories | no |
+| `E2E_BROWSERS` / `definePlaywrightConfig({ browsers })` | option, then environment | `all` in CI without `SHOTS`, else `chromium` | no | compared with `all`; anything else is Chromium only | no |
+| `PW_REUSE_SERVER` | environment | unset (never reuse) | no | `=== '1'` | no |
+| `VITE_E2E` with the build mode | environment | unset | no | `assertE2eOnlyInE2eMode` throws when set outside `--mode e2e` | the mode name only |
+| CSP profile name | option | none | no | `csp.js` throws naming the profile and the known ones | the profile name |
+| `mw-check-csp-inline`, `mw-check-prod-bundle`, `mw-network-status`, `mw-sync` arguments | command line | none | no | usage line on a bad call | the path or marker given |
+| `allowHosts`, `docs`, the shared ports | options, `ports.json` | none, `false`, the registry | no | `ports.json` is tested for uniqueness | no |
+
+The inventory equals the README after F21.
+
+**B.CONF-2 Echo sweep** (2026-12-10): `grep -rn "throw new Error\|console.error" src` lists 22 sites. Each names a file, a flag, a constant or a profile the caller passed; none repeats a URL, header, token or key, and none can be given one: the package takes no address. The nearest case is `audit-gate.js` printing `JSON.stringify(report.error)` from `npm audit`, which carries the registry's error, not a credential (an `.npmrc` token is never part of it).
+
+**B.CONF-3 Duplicated literals.** The port per repository is in `ports.json` only (`tests/ports.test.ts` keeps it unique and the Playwright config reads it). The CSP profiles are in `csp.js` only and are what the consumers' Dockerfiles copy; `mw-check-csp-inline` reads the Dockerfile's `ARG CSP` default so the build and the check cannot differ. The default browser set is stated in the code and the README; no test compares the two (accepted: a documentation line, not a runtime risk).
 
 ---
 
@@ -297,7 +328,7 @@ All hermetic: pages are `setContent` fixtures; Chromium is the only real browser
 - [x] published with provenance; consumers live on testnet
 - [x] CI gates green incl. Node 24 floor and a real Chromium
 - [x] `SECURITY.md` present; published as of 0.0.2 (F3)
-- [ ] 0.0.2 released and adopted by the wallet apps' CI (F1) — in this wave
+- [x] 0.0.2 released and adopted by the wallet apps' CI (F1) — verified 2026-12-10 at 0.0.19: `access-gate-ui`, `treasury-ui`, `token-issuance-ui`, `walrus-storage-ui`, `sealed-storage-ui` and `dashboard-ui` each have `"check:bundle": "check-prod-bundle dist"` in `package.json`, depend on `@meddleware/frontend-config` `^0.0.19`, and run `npm run check:bundle` in `.github/workflows/node-ci.yml`
 - [ ] placeholder versions deprecated (F6) — maintainer
 
 ### pre-mainnet
@@ -346,7 +377,7 @@ All hermetic: pages are `setContent` fixtures; Chromium is the only real browser
 
 ## Open questions (`OQ#`)
 
-- **OQ1** — Should `assertE2eOnlyInE2eMode` be made to read `.env` files (a `vite` peer and `loadEnv`) so that the four callers get the stricter check token-issuance-ui already has? Currently adjudicated (F4); the scan is the backstop.
+- **OQ1** — Should `assertE2eOnlyInE2eMode` be made to read `.env` files (a `vite` peer and `loadEnv`) so that the four callers get the stricter check token-issuance-ui already has? Currently adjudicated (F4); the scan is the backstop. **Recommendation (not a decision, 2026-12-10):** keep it adjudicated, with the bundle scan as the backstop.
 
 ## Risks
 
@@ -364,5 +395,7 @@ All hermetic: pages are `setContent` fixtures; Chromium is the only real browser
   withdrawn on GitHub; Dependabot group #9 open, CI green. Re-run after editing: the same commands, 138 tests, all passing; the diff proven comment-only apart from F18 to F20 (compiled output, parsed YAML and JSONC, `.gitignore`
   patterns). Recorded outside the repository: FU-0196 applied here (the second copy of the gate is gone), FU-0198 (the apps take the templates at Phase 5). Counts: 11 dispositioned findings + 1 Positive (F9): 6 RESOLVED (F1 to F3, F18
   to F20), 3 ADJUDICATED (F4, F7, F8), 1 ACCEPTED-RISK (F5), 1 DEFERRED (F6).
+- 2026-12-10 — CONF lens first applied (D146). Read every environment read and message in `src/` (B.CONF above); found and fixed **F21** (`SHOTS_OUT` undocumented). No echo defect: the package takes no address. Not re-run in this pass beyond the README and changelog change (code untouched): see the gate row above.
 - [x] 2026-11-21: Template line cites DOCS, RFC, IOP and PRIV with their registry dates; their front-matter fields, Section B subsections and MUST rows added; F18 to F20 recorded in the findings and the log; the deployment status,
   consumers, packaging counts and test counts current.
+- 2026-12-10 — gate and follow-up triage at `main` `7aef0af` (version 0.0.19, `CHANGELOG.md` [0.0.19] 2026-12-04); read-only. The Section D gate "0.0.2 released and adopted by the wallet apps' CI" is ticked after reading the six wallet apps (`access-gate-ui`, `treasury-ui`, `token-issuance-ui`, `walrus-storage-ui`, `sealed-storage-ui`, `dashboard-ui`): each calls `check-prod-bundle` through `npm run check:bundle` in `package.json`, runs it in `.github/workflows/node-ci.yml`, and depends on `^0.0.19`. F6 now cites FU-0008 (deprecate the placeholder versions; npm login with the maintainer's security key). OQ1 carries a recommendation only. Not run: the tests, the audit gate, any npm registry read.

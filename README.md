@@ -6,7 +6,7 @@ same accessibility and browser-support bar.
 | Subpath | What it gives you |
 | --- | --- |
 | `/browserslist-config` | The browser support promise (below), as a browserslist shared config. |
-| `/eslint` | `vueApp({ name, sui?, ignores?, controlComponents?, labelComponents?, extra? })` — Vue + TypeScript, `eslint-plugin-vuejs-accessibility`, `eslint-plugin-compat`, optionally the Sui boundary from `@meddleware/eslint-config`. |
+| `/eslint` | `vueApp({ name, sui?, ignores?, controlComponents?, labelComponents?, extra?, docs? })` — Vue + TypeScript, `eslint-plugin-vuejs-accessibility`, `eslint-plugin-compat`, optionally the Sui boundary from `@meddleware/eslint-config`, and with `docs: true` a doc comment on every function, method, class, interface, type alias and enum under `src/` (`eslint-plugin-jsdoc`; the documentation standard, D144). |
 | `/stylelint` | `stylelintConfig({ tokens?, compat?, browsers?, rules? })` — standard config, no hex, token-only colour and `z-index`, `@double-great/stylelint-a11y`, `stylelint-no-unsupported-browser-features`. |
 | `/html-validate` | `htmlValidateConfig({ elements?, rules? })` — recommended + `html-validate:a11y` + Vue, with `@meddleware/ui` components described as the native element they render. |
 | `/postcss` | Autoprefixer for the repo's browserslist. |
@@ -16,7 +16,7 @@ same accessibility and browser-support bar.
 | `/look` | `looks()`, `applyLook(page, theme, season)`, `offline(page)`, `VIEWPORTS`, `THEMES`, `SEASONS` — the viewport × colour mode × season matrix. |
 | `/shots` | `defineShots(states)` — one screenshot per state × look, for looking at the UI. |
 | `/a11y` | `defineA11ySuite(states, { aaa })` — the sweep every app runs, one call: each state in every colour mode × season at WCAG 2.2 AA and AAA, a 320 px reflow, 200% text size, forced colours, reduced motion, a keyboard pass, and a check that a sticky header sits and paints the same at every scroll position. `expectNoHorizontalScroll`, `expectNoRunningAnimations`, `expectKeyboardFocusVisible` and `expectStickyHeaderHoldsStill` are exported on their own. |
-| `/storage` | `defineStorageSuite(pages, { allow })` — one test per page: in a fresh browser with no network beyond localhost, the page must leave nothing on the device (cookies, `localStorage`, `sessionStorage`, IndexedDB, Cache Storage, service workers) and ask no other host for anything before the visitor acts (PECR Sch. A1; the workspace's `docs/legal/STORAGE_LEDGER.md`). `allow` names keys a page may write on load, each with a ledger row. `expectNothingStored`, `readDeviceState` and `watchOtherHosts` are exported on their own. |
+| `/storage` | `defineStorageSuite(pages, { allow, allowHosts })` — one test per page: in a fresh browser with no network beyond localhost, the page must leave nothing on the device (cookies, `localStorage`, `sessionStorage`, IndexedDB, Cache Storage, service workers) and ask no other host for anything before the visitor acts (PECR Sch. A1; the workspace's `docs/legal/STORAGE_LEDGER.md`). `allow` names keys a page may write on load, each with a ledger row. `expectNothingStored`, `readDeviceState` and `watchOtherHosts` are exported on their own. |
 | `/vitest` | `vueTestConfig({ plugins, test? })` — the whole Vitest configuration of a Vue repository (jsdom, `tests/**/*.test.ts`, one copy of Vue, the UI packages processed through Vite); `inlineMeddleware` — those packages on their own; `installDialogShim()` — jsdom's missing `<dialog>` modality. |
 | `/bundle` + `check-prod-bundle` | `scanBundle(dist, { also })` and the `check-prod-bundle [dist] [--also TEXT]... [--also-regex PATTERN]...` command: fails when the e2e harness (the mock-wallet hooks, or an app's own stand-in marker) is found in a production build. Run it after the production build in CI and in the Dockerfile. |
 | `/wallet` | `connectMockWallet(page)`, `exposeSigner(page, signer)`, `E2E_ADDRESS` — the Playwright side of the mock wallet. |
@@ -117,7 +117,7 @@ into every app that runs Lighthouse CI. Each such app sets `"overrides": { "chro
 
 `definePlaywrightConfig` runs Chromium locally and five projects in CI: Chromium, Firefox, WebKit, a Pixel 7 and an iPhone 14
 viewport. `E2E_BROWSERS=all` runs all five locally (install them first: `npx playwright install chromium firefox webkit`).
-`SHOTS=1` keeps a screenshot run on Chromium and runs only `screens.spec.ts` (which a normal run ignores): use `SHOTS=1 playwright test` with no file filter, since the tests are attributed to `shots.js`.
+`SHOTS=1` keeps a screenshot run on Chromium and runs only `screens.spec.ts` (which a normal run ignores): use `SHOTS=1 playwright test` with no file filter, since the tests are attributed to `shots.js`. `SHOTS_OUT=<dir>` (or the `out` option of `defineShots`) sets where the PNGs go (default `test-results/shots`).
 
 ## Mock wallet in Playwright (`/wallet`)
 

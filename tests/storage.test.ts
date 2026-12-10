@@ -63,6 +63,14 @@ describe('expectNothingStored', () => {
     await expectNothingStored(page, { allow: ['allowed'] })
   })
 
+  // A first-party host the page reads on load is allowed by name; any other host is still a finding.
+  it('lets a page read an allowed first-party host, and names every other host', async () => {
+    const { page, otherHosts } = await open(`fetch('https://status.example/api').catch(() => {}); fetch('https://tracker.example/pixel').catch(() => {})`)
+    await page.waitForTimeout(200)
+    await expect(expectNothingStored(page, { otherHosts, allowHosts: ['status.example'] })).rejects.toThrow(/tracker\.example/)
+    await expectNothingStored(page, { otherHosts, allowHosts: ['status.example', 'tracker.example'] })
+  })
+
   it('names another host the page asked for, even when the request is refused', async () => {
     const { page, otherHosts } = await open(`fetch('https://tracker.example/pixel').catch(() => {})`)
     await page.waitForTimeout(200)
