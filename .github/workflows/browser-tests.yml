@@ -1,0 +1,114 @@
+# Browser tests for a fleet repository, in one reusable workflow (FU-0025): every Playwright project in its own job, each in Playwright's image for the Playwright version
+# the caller's lockfile pins, with the runner's DejaVu fonts the layout checks were written against. A repository calls it from its node-ci.yml:
+#
+#   browser:
+#     name: Browser tests
+#     uses: meddleware-org/frontend-config/.github/workflows/browser-tests.yml@<commit> # vX.Y.Z
+#     with:
+#       label: Browser tests (routes, tool tabs, accessibility sweep)
+#
+# The image, the font step and the container options live here once, so moving the fleet to a new Playwright release (docs/operations/PLAYWRIGHT_UPGRADE.md of the workspace)
+# changes one file instead of one per repository. The publish workflows stay per repository: a reusable docker-publish would sign every image with this workflow's identity (D116).
+name: Browser tests
+
+on:
+  workflow_call:
+    inputs:
+      # The command that runs one project; the project flag is appended to it (`--project=<name>`).
+      command:
+        description: The test command, without the project flag (`npm run test:e2e --` passes it on to Playwright).
+        type: string
+        default: npm run test:e2e --
+      # What the step is called in the job's log.
+      label:
+        description: The name of the step that runs the tests.
+        type: string
+        default: Browser tests (five browsers, WCAG 2.2 AA and AAA, reflow, keyboard)
+      # Where the lockfile that pins @playwright/test is (a repository whose app lives in a sub-folder names it).
+      lockfile:
+        description: The lockfile that pins @playwright/test.
+        type: string
+        default: ./package-lock.json
+      # dashboard-ui builds against a newer npm than the one Node 26 ships.
+      upgrade-npm:
+        description: Install npm 11.20.0 before the dependencies.
+        type: boolean
+        default: false
+
+# Read-only: nothing here writes to the repository.
+permissions:
+  contents: read
+
+# DO_NOT_TRACK asks the tools run here not to send usage data.
+env:
+  DO_NOT_TRACK: "1"
+
+jobs:
+  # The Playwright version in the lockfile, so the browser jobs use the image built for exactly that version.
+  playwright:
+    name: Playwright version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The lockfile path comes through the environment, never into the script text.
+      - id: v
+        env:
+          LOCKFILE: ${{ inputs.lockfile }}
+        run: echo "version=$(node -p "require(process.env.LOCKFILE).packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
+  # Browser tests: all five projects, each in its own job at the same time, so the run takes as long as the slowest project.
+  e2e:
+    name: Browser tests (${{ matrix.project }})
+    needs: playwright
+    runs-on: ubuntu-latest
+    # Playwright's image for the locked version (the same browser builds, their system libraries installed), so no job downloads browsers or apt packages.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright.outputs.version }}-resolute
+      # Chromium's recommended shared-memory setting for containers.
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit, mobile-chrome, mobile-safari]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+
+      # Only for the repository that asks (dashboard-ui).
+      - name: Upgrade npm
+        if: ${{ inputs.upgrade-npm }}
+        run: npm install -g npm@11.20.0
+
+      - name: Install dependencies
+        run: npm ci
+
+      # A bare runner gives sans-serif, serif, monospace and system-ui to DejaVu (Ubuntu's fonts-dejavu-core 2.37), and the layout checks (reflow at 320 px, 200 % text, target
+      # sizes) were written against it. Playwright's image has no DejaVu, and its CJK font would take those names. So: the same release from upstream (checksum pinned), preferred for
+      # them. (The image has no python3 or bzip2 since 1.66: perl, which is core, unpacks the bzip2 layer and tar the rest.)
+      - name: The runner's fonts (DejaVu 2.37)
+        run: |
+          curl -fsSL -o /tmp/dejavu.tar.bz2 https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.tar.bz2
+          echo "fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7  /tmp/dejavu.tar.bz2" | sha256sum -c -
+          mkdir -p /usr/share/fonts/truetype/dejavu
+          perl -MIO::Uncompress::Bunzip2=bunzip2 -e 'bunzip2($ARGV[0] => $ARGV[1]) or die "bunzip2 failed"' /tmp/dejavu.tar.bz2 /tmp/dejavu.tar
+          tar -xf /tmp/dejavu.tar -C /usr/share/fonts/truetype/dejavu --wildcards '*.ttf' --strip-components=2
+          printf '%s\n' '<?xml version="1.0"?>' '<!DOCTYPE fontconfig SYSTEM "fonts.dtd">' '<fontconfig>' \
+            '<match target="pattern"><test name="family"><string>sans-serif</string></test><edit name="family" mode="prepend_first" binding="strong"><string>DejaVu Sans</string></edit></match>' \
+            '<match target="pattern"><test name="family"><string>system-ui</string></test><edit name="family" mode="prepend_first" binding="strong"><string>DejaVu Sans</string></edit></match>' \
+            '</fontconfig>' > /etc/fonts/local.conf
+          fc-cache -f
+          for f in sans-serif system-ui serif monospace; do fc-match "$f" | grep -q DejaVu || { echo "::error::$f is $(fc-match "$f")"; exit 1; }; done
+
+      # HOME only here: the image runs as root and Firefox refuses a HOME it does not own. Set on the command, not the job, so the runner's own docker exec on the host does not read
+      # /root/.docker/config.json ("permission denied" warnings). The command and the project come through the environment, so no input is ever part of the script text.
+      - name: ${{ inputs.label }}
+        run: HOME=/root $TEST_COMMAND --project="$PROJECT"
+        env:
+          E2E_BROWSERS: all
+          TEST_COMMAND: ${{ inputs.command }}
+          PROJECT: ${{ matrix.project }}

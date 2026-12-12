@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.22] - 2026-12-12
+
+### Added
+
+- `.github/workflows/browser-tests.yml`, a reusable workflow for the fleet's browser jobs (FU-0025): the Playwright version read from the caller's lockfile, then one job per Playwright project in Playwright's image for that version, with the pinned DejaVu fonts the layout checks were written against. A repository calls it from its `node-ci.yml` (`uses: meddleware-org/frontend-config/.github/workflows/browser-tests.yml@<commit> # vX.Y.Z`) with a step `label`, a test `command` (default `npm run test:e2e --`), a `lockfile` path and an `upgrade-npm` switch. The font step and the container options now change in one place when Playwright moves. The publish workflows stay per repository (D116).
+
 ## [0.0.21] - 2026-12-10
 
 ### Changed
